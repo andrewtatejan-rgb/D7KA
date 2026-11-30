@@ -1,0 +1,214 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7028d8">
+<title>D7KA - ضحكة</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#170d29;
+ color:white;
+ font-family:Arial,sans-serif;
+ text-align:center;
+}
+header{
+ padding:22px;
+ background:#7028d8;
+ border-radius:0 0 25px 25px;
+}
+.logo{
+ font-size:38px;
+ font-weight:bold;
+ color:#ffdf35;
+}
+header p{margin:8px}
+main{padding:18px}
+.camera{
+ position:relative;
+ width:100%;
+ max-width:440px;
+ margin:auto;
+ background:#080510;
+ border:3px solid #ffdf35;
+ border-radius:22px;
+ overflow:hidden;
+ min-height:280px;
+}
+video,canvas{
+ width:100%;
+ display:block;
+}
+video{transform:scaleX(-1)}
+#preview{
+ display:none;
+}
+#sticker{
+ position:absolute;
+ top:35%;
+ left:50%;
+ transform:translate(-50%,-50%);
+ font-size:65px;
+ pointer-events:none;
+}
+.controls{
+ display:flex;
+ flex-wrap:wrap;
+ justify-content:center;
+ gap:10px;
+ margin:18px auto;
+}
+button{
+ border:0;
+ padding:13px 17px;
+ border-radius:14px;
+ background:#7028d8;
+ color:white;
+ font-size:15px;
+ font-weight:bold;
+}
+button:active{background:#ffdf35;color:#170d29}
+.yellow{background:#ffdf35;color:#241239}
+.lenses button{font-size:26px;min-width:65px}
+h2{color:#ffdf35}
+#status{color:#ffdf35;margin:15px}
+footer{padding:20px;color:#aaa;font-size:13px}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">D7KA 😂</div>
+ <p>غيّر شكلك... واصنع ضحكتك!</p>
+</header>
+
+<main>
+ <h2>كاميرا ضحكة</h2>
+
+ <div class="camera">
+  <video id="video" autoplay playsinline></video>
+  <img id="preview">
+  <div id="sticker"></div>
+ </div>
+
+ <div id="status">اضغط تشغيل الكاميرا للبدء</div>
+
+ <div class="controls">
+  <button class="yellow" onclick="startCamera()">
+   📸 تشغيل الكاميرا
+  </button>
+  <button onclick="switchCamera()">
+   🔄 تبديل الكاميرا
+  </button>
+  <button onclick="document.getElementById('file').click()">
+   🖼️ المعرض
+  </button>
+  <input type="file" id="file" accept="image/*" hidden>
+ </div>
+
+ <h2>اختر عدستك</h2>
+ <div class="controls lenses">
+  <button onclick="effect('😂')">😂</button>
+  <button onclick="effect('😎')">😎</button>
+  <button onclick="effect('🐱')">🐱</button>
+  <button onclick="effect('👽')">👽</button>
+  <button onclick="effect('🤡')">🤡</button>
+  <button onclick="effect('')">إزالة</button>
+ </div>
+
+ <div class="controls">
+  <button class="yellow" onclick="capture()">📷 التقاط صورة</button>
+  <button onclick="saveImage()">⬇️ حفظ الصورة</button>
+ </div>
+
+ <canvas id="canvas" hidden></canvas>
+</main>
+
+<footer>
+ D7KA © 2026 - عالم الضحك والعدسات
+</footer>
+
+<script>
+const video=document.getElementById("video");
+const preview=document.getElementById("preview");
+const canvas=document.getElementById("canvas");
+const sticker=document.getElementById("sticker");
+let stream=null;
+let facing="user";
+let photo=null;
+
+async function startCamera(){
+ try{
+  if(stream) stream.getTracks().forEach(t=>t.stop());
+  stream=await navigator.mediaDevices.getUserMedia({
+   video:{facingMode:facing},
+   audio:false
+  });
+  video.srcObject=stream;
+  video.style.display="block";
+  preview.style.display="none";
+  photo=null;
+  document.getElementById("status").textContent="الكاميرا تعمل الآن";
+ }catch(e){
+  document.getElementById("status").textContent=
+  "تعذر تشغيل الكاميرا. تحقق من إذن الكاميرا.";
+ }
+}
+
+async function switchCamera(){
+ facing=facing==="user"?"environment":"user";
+ await startCamera();
+}
+
+function effect(value){
+ sticker.textContent=value;
+}
+
+document.getElementById("file").onchange=function(e){
+ const file=e.target.files[0];
+ if(!file)return;
+ const url=URL.createObjectURL(file);
+ preview.src=url;
+ preview.style.display="block";
+ video.style.display="none";
+ photo=null;
+ document.getElementById("status").textContent="تم اختيار الصورة";
+};
+
+function capture(){
+ if(video.style.display==="none" || !video.videoWidth){
+  alert("شغّل الكاميرا أولاً");
+  return;
+ }
+ canvas.width=video.videoWidth;
+ canvas.height=video.videoHeight;
+ const ctx=canvas.getContext("2d");
+ ctx.translate(canvas.width,0);
+ ctx.scale(-1,1);
+ ctx.drawImage(video,0,0);
+ photo=canvas.toDataURL("image/png");
+ document.getElementById("status").textContent="تم التقاط الصورة";
+}
+
+function saveImage(){
+ if(photo){
+  const a=document.createElement("a");
+  a.href=photo;
+  a.download="D7KA-photo.png";
+  a.click();
+ }else if(preview.style.display==="block"){
+  const a=document.createElement("a");
+  a.href=preview.src;
+  a.download="D7KA-photo.png";
+  a.click();
+ }else{
+  alert("التقط صورة أولاً");
+ }
+}
+</script>
+</body>
+  </html>
+  
