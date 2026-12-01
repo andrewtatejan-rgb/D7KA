@@ -1,13 +1,191 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ضحكة D7KA</title><style>body{margin:0;background:#120b20;color:white;font-family:Arial;text-align:center}header{padding:12px;background:#24123d;color:#ffd43b}main{padding:12px;max-width:700px;margin:auto}.stage{height:65vh;max-height:620px;background:#05030a;border:2px solid #7c3aed;border-radius:16px;overflow:hidden;position:relative}video,canvas{width:100%;height:100%;object-fit:cover}video{display:none}canvas{display:block}button,label{display:inline-block;margin:5px;padding:12px 14px;border:0;border-radius:12px;background:#7c3aed;color:white;font-weight:bold}label{background:#ffd43b;color:#24123d}input{display:none}#status{padding:12px;background:#24123d;border-radius:12px;margin-top:10px}.note{font-size:12px;line-height:1.7;color:#d6c9e8}</style></head><body><header><h2>😂 ضحكة D7KA</h2><small>تجربة تتبع الوجه</small></header><main><div class="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas></div><button id="start">تشغيل الكاميرا</button><button id="flip">تبديل الكاميرا</button><label for="photo">اختيار صورة وجه</label><input id="photo" type="file" accept="image/*"><button id="clear">إزالة الصورة</button><button id="save">حفظ لقطة</button><div id="status">ابدأ الكاميرا ثم اختر صورة وجه أمامية واضحة.</div><p class="note">نموذج أولي. يحتاج الإنترنت لتحميل محرك تتبع الوجه. لا يحقق بعد تبديلًا فوتوغرافيًا كامل الواقعية أو نقلًا دقيقًا لكل تعابير الوجه. الصور تعالج محليًا داخل المتصفح.</p></main><script type="module">
-import {FaceLandmarker,FilesetResolver} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-const v=document.querySelector('#v'),c=document.querySelector('#c'),x=c.getContext('2d'),s=document.querySelector('#status');let model,stream,face='user',img=null,source=null,active=false,last=-1;
-function size(){let r=c.getBoundingClientRect();c.width=Math.max(1,Math.round(r.width*devicePixelRatio));c.height=Math.max(1,Math.round(r.height*devicePixelRatio))}new ResizeObserver(size).observe(c);size();
-async function setup(){if(model)return; s.textContent='تحميل محرك تتبع الوجه...';let fs=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');model=await FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numFaces:1});}
-async function start(){try{await setup();if(stream)stream.getTracks().forEach(t=>t.stop());stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:face}});v.srcObject=stream;await v.play();active=true;s.textContent='الكاميرا تعمل. اختر صورة وجه.';requestAnimationFrame(loop)}catch(e){s.textContent='تعذر تشغيل الكاميرا: '+e.message}}
-document.querySelector('#start').onclick=start;document.querySelector('#flip').onclick=()=>{face=face==='user'?'environment':'user';start()};document.querySelector('#clear').onclick=()=>{img=null;source=null;s.textContent='تمت إزالة الصورة'};document.querySelector('#save').onclick=()=>{let a=document.createElement('a');a.download='D7KA.jpg';a.href=c.toDataURL('image/jpeg',.9);a.click()};
-document.querySelector('#photo').onchange=async e=>{let f=e.target.files[0];if(!f)return;let u=URL.createObjectURL(f),im=new Image();im.onload=async()=>{await setup();let r=model.detect(im);if(!r.faceLandmarks?.length){s.textContent='لم يتم العثور على وجه. اختر صورة أمامية واضحة.';URL.revokeObjectURL(u);return}img=im;source=r.faceLandmarks[0];s.textContent='تم تحليل الصورة. وجّه وجهك للكاميرا.';URL.revokeObjectURL(u)};im.src=u};
-function pt(l,i,w,h,mirror=false){let q=l[i];return{x:(mirror?1-q.x:q.x)*w,y:q.y*h}}
-function tri(im,a,b,d,A,B,D){let den=(b.x-a.x)*(d.y-a.y)-(d.x-a.x)*(b.y-a.y);if(Math.abs(den)<.001)return;let m11=((B.x-A.x)*(d.y-a.y)-(D.x-A.x)*(b.y-a.y))/den,m12=((D.x-A.x)*(b.y-a.y)-(B.x-A.x)*(d.x-a.x))/den,m21=((B.y-A.y)*(d.y-a.y)-(D.y-A.y)*(b.y-a.y))/den,m22=((D.y-A.y)*(b.x-a.x)-(B.y-A.y)*(d.x-a.x))/den,dx=A.x-m11*a.x-m12*a.y,dy=A.y-m21*a.x-m22*a.y;x.save();x.beginPath();x.moveTo(A.x,A.y);x.lineTo(B.x,B.y);x.lineTo(D.x,D.y);x.closePath();x.clip();x.transform(m11,m21,m12,m22,dx,dy);x.drawImage(im,0,0);x.restore()}
-const mesh=[[10,33,263],[10,263,454],[10,454,152],[10,152,234],[10,234,33],[33,159,133],[263,362,386],[33,133,61],[263,291,362],[61,13,0],[13,291,0],[0,291,454],[0,234,61],[159,145,133],[386,374,362],[13,17,61],[13,291,17]];
-function loop(){if(!active)return;requestAnimationFrame(loop);if(v.readyState<2||v.currentTime===last)return;last=v.currentTime;let w=c.width,h=c.height;x.clearRect(0,0,w,h);x.save();x.translate(w,0);x.scale(-1,1);x.drawImage(v,0,0,w,h);x.restore();let r=model.detectForVideo(v,performance.now());if(!r.faceLandmarks?.length){return}if(img&&source){let target=r.faceLandmarks[0];for(let t of mesh){tri(img,pt(source,t[0],img.width,img.height),pt(source,t[1],img.width,img.height),pt(source,t[2],img.width,img.height),pt(target,t[0],w,h,true),pt(target,t[1],w,h,true),pt(target,t[2],w,h,true))}let top=pt(target,10,w,h,true),bot=pt(target,152,w,h,true),l=pt(target,234,w,h,true),rr=pt(target,454,w,h,true);x.save();x.globalCompositeOperation='destination-in';x.beginPath();x.ellipse((l.x+rr.x)/2,(top.y+bot.y)/2,Math.abs(rr.x-l.x)*.56,Math.abs(bot.y-top.y)*.58,0,0,Math.PI*2);x.fill();x.restore();s.textContent='تتبع الوجه نشط — جرّب تحريك رأسك وفتح فمك.'}}
-</script></body></html>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>D7KA - ضحكة | AI Face Camera</title>
+<style>
+:root{--purple:#54218b;--yellow:#ffd43b;--ink:#241632}
+*{box-sizing:border-box}
+body{margin:0;background:#f6f0ff;color:var(--ink);font-family:Arial,sans-serif}
+header{background:var(--purple);color:white;padding:18px 16px;text-align:center}
+body.fullscreen-mode{background:#000;overflow:hidden}
+body.fullscreen-mode header{display:none}
+body.fullscreen-mode main{position:fixed;inset:0;max-width:none;margin:0;padding:0;background:#000}
+body.fullscreen-mode .panel{position:absolute;inset:0;margin:0;padding:0;border-radius:0;background:#000;box-shadow:none;display:flex;flex-direction:column}
+body.fullscreen-mode .stage{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;background:#000}
+body.fullscreen-mode canvas{width:100%;height:100%;object-fit:cover}
+body.fullscreen-mode #status{position:absolute;top:env(safe-area-inset-top,10px);left:10px;right:10px;z-index:3;margin:10px;padding:8px 12px;border-radius:12px;background:#170d20bb;color:#fff;text-align:center}
+body.fullscreen-mode .controls{position:absolute;z-index:4;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+body.fullscreen-mode button,body.fullscreen-mode .file-label{padding:12px 8px;font-size:14px;box-shadow:0 2px 12px #0006}
+body.fullscreen-mode .note,body.fullscreen-mode .panel> b,body.fullscreen-mode .panel>p.note{display:none}
+#fullscreen{background:#241632;color:#fff}
+@media(max-width:420px){.controls button,.file-label{font-size:14px}}
+header h1{margin:0;font-size:28px} header p{margin:6px 0 0;color:#f9e9a2}
+main{max-width:720px;margin:auto;padding:14px}
+.panel{background:white;border-radius:18px;padding:14px;margin:12px 0;box-shadow:0 5px 18px #32105a16}
+.stage{background:#170d20;border-radius:16px;overflow:hidden;position:relative;aspect-ratio:3/4}
+canvas{display:block;width:100%;height:100%;object-fit:contain}
+video{display:none}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,.file-label{border:0;border-radius:12px;padding:13px 10px;font-size:16px;font-weight:bold;background:var(--purple);color:white;text-align:center;cursor:pointer}
+button.secondary,.file-label{background:var(--yellow);color:#2a1a38}
+input[type=file]{display:none}
+#status{font-size:14px;line-height:1.7;margin:8px 2px;color:#51435f}
+.note{font-size:13px;line-height:1.7;color:#655a70}
+</style>
+</head>
+<body>
+<header><h1>ضحكة D7KA 😄</h1><p>كاميرا تجريبية لتتبع الوجه</p></header>
+<main>
+  <section class="panel">
+    <div class="stage"><video id="video" playsinline muted></video><canvas id="canvas"></canvas></div>
+    <p id="status">اضغط «تشغيل الكاميرا»، ثم اختر صورة وجه من المعرض.</p>
+    <div class="controls">
+      <button id="start">تشغيل الكاميرا</button>
+      <label class="file-label" for="photo">اختيار صورة من المعرض</label>
+      <input id="photo" type="file" accept="image/*">
+      <button class="secondary" id="clear">إزالة الوجه البديل</button>
+      <button id="save">حفظ الصورة</button>
+      <button id="fullscreen">ملء الشاشة</button>
+    </div>
+  </section>
+  <section class="panel">
+    <b>طريقة الاستخدام</b>
+    <p class="note">اختر صورة يكون الوجه فيها واضحاً وقريباً من منتصف الصورة، وانظر إلى الكاميرا بإضاءة جيدة. حرّك رأسك ببطء لاختبار تتبع الوجه.</p>
+    <p class="note">هذه نسخة تجريبية أولية: تتبع موضع الوجه ودورانه وتضع قصاصة بيضاوية من الصورة المختارة فوقه. ليست تبديل وجه احترافياً أو توليداً كاملاً بالذكاء الاصطناعي، ولا تنقل تعابير الوجه بدقة. تحتاج اتصالاً بالإنترنت لتحميل محرك التتبع أول مرة.</p>
+  </section>
+</main>
+<script type="module">
+import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const statusEl = document.getElementById("status");
+const photoInput = document.getElementById("photo");
+let landmarker = null;
+let stream = null;
+let selectedImage = null;
+let running = false;
+let lastVideoTime = -1;
+let latestLandmarks = null;
+
+function setStatus(s){ statusEl.textContent = s; }
+function resizeCanvas(){
+  const w = video.videoWidth || 720, h = video.videoHeight || 960;
+  if(canvas.width !== w || canvas.height !== h){ canvas.width=w; canvas.height=h; }
+}
+async function loadTracker(){
+  if(landmarker) return;
+  setStatus("جارٍ تحميل محرك تتبع الوجه لأول مرة…");
+  const vision = await FilesetResolver.forVisionTasks(
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+  );
+  landmarker = await FaceLandmarker.createFromOptions(vision,{
+    baseOptions:{
+      modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+      delegate:"CPU"
+    },
+    runningMode:"VIDEO",
+    numFaces:1
+  });
+}
+async function startCamera(){
+  try{
+    await loadTracker();
+    if(!stream){
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio:false,
+        video:{facingMode:"user",width:{ideal:720},height:{ideal:960}}
+      });
+      video.srcObject = stream;
+      await video.play();
+    }
+    resizeCanvas();
+    running = true;
+    setStatus("الكاميرا تعمل. انظر إلى العدسة واختر صورة من المعرض.");
+    requestAnimationFrame(loop);
+  }catch(e){
+    console.error(e);
+    setStatus("تعذر تشغيل الكاميرا أو تحميل محرك التتبع. افتح الموقع عبر HTTPS واسمح للمتصفح باستخدام الكاميرا، ثم أعد المحاولة.");
+  }
+}
+function drawOverlay(lm){
+  if(!selectedImage || !lm) return;
+  // MediaPipe landmarks: outer eye corners and forehead/chin.
+  const leftEye=lm[33], rightEye=lm[263], forehead=lm[10], chin=lm[152];
+  const W=canvas.width, H=canvas.height;
+  const px=p=>({x:(1-p.x)*W,y:p.y*H}); // mirror coordinates to match mirrored preview
+  const L=px(leftEye), R=px(rightEye), T=px(forehead), B=px(chin);
+  const eyeDx=R.x-L.x, eyeDy=R.y-L.y;
+  const eyeDist=Math.hypot(eyeDx,eyeDy);
+  const angle=Math.atan2(eyeDy,eyeDx);
+  const faceH=Math.hypot(B.x-T.x,B.y-T.y);
+  const cx=(L.x+R.x)/2;
+  const cy=(L.y+R.y)/2 + faceH*0.18;
+  const ow=eyeDist*2.55, oh=faceH*1.05;
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.ellipse(0,0,ow/2,oh/2,0,0,Math.PI*2);
+  ctx.clip();
+  // Crop the central square of the selected portrait into an oval face mask.
+  const side=Math.min(selectedImage.naturalWidth,selectedImage.naturalHeight);
+  const sx=(selectedImage.naturalWidth-side)/2;
+  const sy=(selectedImage.naturalHeight-side)/2;
+  ctx.drawImage(selectedImage,sx,sy,side,side,-ow/2,-oh/2,ow,oh);
+  ctx.restore();
+}
+function loop(){
+  if(!running) return;
+  if(video.readyState>=2){
+    resizeCanvas();
+    const W=canvas.width,H=canvas.height;
+    ctx.save();
+    ctx.translate(W,0); ctx.scale(-1,1);
+    ctx.drawImage(video,0,0,W,H);
+    ctx.restore();
+    if(landmarker && video.currentTime!==lastVideoTime){
+      lastVideoTime=video.currentTime;
+      try{
+        const result=landmarker.detectForVideo(video,performance.now());
+        latestLandmarks=result.faceLandmarks?.[0] || null;
+      }catch(e){ console.warn(e); }
+    }
+    if(latestLandmarks){
+      drawOverlay(latestLandmarks);
+      if(selectedImage) setStatus("تم العثور على الوجه. حرّك رأسك لاختبار التتبع.");
+    }else{
+      if(selectedImage) setStatus("لم أتعرف على وجهك بعد. قرّب وجهك من الكاميرا وحسّن الإضاءة.");
+    }
+  }
+  requestAnimationFrame(loop);
+}
+document.getElementById("start").addEventListener("click",startCamera);
+photoInput.addEventListener("change",e=>{
+  const file=e.target.files?.[0]; if(!file) return;
+  const url=URL.createObjectURL(file);
+  const img=new Image();
+  img.onload=()=>{selectedImage=img; document.body.classList.add("fullscreen-mode"); setStatus("تم اختيار الصورة. شغّل الكاميرا ليظهر الوجه البديل بملء الشاشة."); if(!running) startCamera();};
+  img.onerror=()=>setStatus("تعذر فتح الصورة. جرّب صورة JPG أو PNG أخرى.");
+  img.src=url;
+});
+document.getElementById("clear").addEventListener("click",()=>{
+  selectedImage=null; document.body.classList.remove("fullscreen-mode"); setStatus("تمت إزالة الوجه البديل.");
+});
+document.getElementById("fullscreen").addEventListener("click",()=>{
+  document.body.classList.toggle("fullscreen-mode");
+  setStatus(document.body.classList.contains("fullscreen-mode") ? "وضع ملء الشاشة. اضغط الزر مرة أخرى أو أزل الوجه للخروج." : "تم الخروج من وضع ملء الشاشة.");
+});
+document.getElementById("save").addEventListener("click",()=>{
+  if(!canvas.width){setStatus("شغّل الكاميرا أولاً.");return;}
+  const a=document.createElement("a");
+  a.href=canvas.toDataURL("image/png");
+  a.download="D7KA-photo.png";
+  a.click();
+});
+</script>
+</body>
+</html>
